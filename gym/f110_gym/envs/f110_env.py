@@ -276,8 +276,17 @@ class F110Env(gym.Env):
         
         # call simulation step
         obs = self.sim.step(action)
-        obs['lap_times'] = self.lap_times
-        obs['lap_counts'] = self.lap_counts
+        # times
+        reward = self.timestep
+        self.current_time = self.current_time + self.timestep
+
+        # update data member
+        self._update_state(obs)
+
+        # check done
+        done, toggle_list = self._check_done()
+        obs['lap_times'] = self.lap_times.copy()
+        obs['lap_counts'] = self.lap_counts.copy()
 
         F110Env.current_obs = obs
 
@@ -290,15 +299,6 @@ class F110Env(gym.Env):
             'lap_counts': obs['lap_counts']
             }
 
-        # times
-        reward = self.timestep
-        self.current_time = self.current_time + self.timestep
-        
-        # update data member
-        self._update_state(obs)
-
-        # check done
-        done, toggle_list = self._check_done()
         info = {'checkpoint_done': toggle_list}
 
         return obs, reward, done, info
@@ -325,9 +325,9 @@ class F110Env(gym.Env):
         self.toggle_list = np.zeros((self.num_agents,))
 
         # states after reset
-        self.start_xs = poses[:, 0]
-        self.start_ys = poses[:, 1]
-        self.start_thetas = poses[:, 2]
+        self.start_xs = poses[:, 0].copy()
+        self.start_ys = poses[:, 1].copy()
+        self.start_thetas = poses[:, 2].copy()
         self.start_rot = np.array([[np.cos(-self.start_thetas[self.ego_idx]), -np.sin(-self.start_thetas[self.ego_idx])], [np.sin(-self.start_thetas[self.ego_idx]), np.cos(-self.start_thetas[self.ego_idx])]])
 
         # call reset to simulator
